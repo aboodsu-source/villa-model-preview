@@ -47,6 +47,16 @@
   .meta b { color: var(--ink); font-weight: 600; }
   .note-assumed { width: 100%; margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
   .note-assumed strong { color: #FDBA74; font-weight: 600; }
+  details.dims { width: 100%; margin: 4px 0 2px; font-size: 13.5px; }
+  details.dims summary { cursor: pointer; color: var(--ink); font-weight: 600; width: fit-content;
+                         border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; background: var(--panel); }
+  details.dims summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  details.dims table { border-collapse: collapse; margin-top: 8px; min-width: min(520px, 100%); }
+  details.dims th, details.dims td { border-bottom: 1px solid var(--line); padding: 5px 10px; text-align: start; }
+  details.dims th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  details.dims tr.total td { color: var(--ink); font-weight: 700; }
+  details.dims .est { color: #FDBA74; font-size: 12px; }
+  details.dims td .num { white-space: nowrap; }
 
   #stage { position: relative; min-height: 0; }
   #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
@@ -138,6 +148,10 @@
   </div>
   <p class="note-assumed">المبنى مقصوص بالطول عند أول جدار من بيت الدرج: جهة الدرج فقط هيكل خرساني (عظم) تظهر فيه القواعد والميدات والأعمدة والجسور والبلاطات والدرج، وباقي المبنى مشطّب بالكامل بالشبابيك والدهان، وجدار بيت الدرج مشطّب وعليه باب السطح.</p>
   <p class="note-assumed">الشكل الخارجي والأبعاد من مخططاتكم. <strong>الارتفاعات متناسبة</strong> وليست بالقياس الدقيق.</p>
+  <details class="dims">
+    <summary>أبعاد المجسم</summary>
+    <table><thead><tr><th>البند</th><th>في المجسم (سم)</th><th>على الطبيعة (م)</th></tr></thead><tbody><tr class="total"><td>المجسم كامل (عرض × عمق × ارتفاع)</td><td><span class="num">60.0 × 70.0 × 47.0</span></td><td>—</td></tr><tr class=""><td>القاعدة (عرض × عمق)</td><td><span class="num">60.0 × 70.0</span></td><td>—</td></tr><tr class=""><td>سماكة القاعدة</td><td><span class="num">1.8</span> <span class="est">تقديرية</span></td><td>—</td></tr><tr class=""><td>المبنى (مسقط)</td><td><span class="num">44.8 × 60.8</span></td><td><span class="num">11.2 × 15.2</span></td></tr><tr class=""><td>الأساسات تحت الأرض</td><td><span class="num">4.8</span> <span class="est">تقديرية</span></td><td><span class="num">1.2</span></td></tr><tr class=""><td>الدور الأرضي</td><td><span class="num">13.2</span> <span class="est">تقديرية</span></td><td><span class="num">3.3</span></td></tr><tr class=""><td>الدور الأول</td><td><span class="num">13.2</span> <span class="est">تقديرية</span></td><td><span class="num">3.3</span></td></tr><tr class=""><td>السطح مع الدروة (من الأرض)</td><td><span class="num">31.6</span> <span class="est">تقديرية</span></td><td><span class="num">7.9</span></td></tr><tr class=""><td>بيت الدرج فوق السطح</td><td><span class="num">12.8</span> <span class="est">تقديرية</span></td><td><span class="num">3.2</span></td></tr><tr class=""><td>المبنى من الأرض لأعلى بيت الدرج</td><td><span class="num">40.4</span> <span class="est">تقديرية</span></td><td><span class="num">10.1</span></td></tr></tbody></table>
+  </details>
 </header>
 
 <div id="stage">
