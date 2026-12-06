@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>معاينة مجسم الفيلا — ستايل ساين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --stage: #0E0E10; --panel: #17171A; --line: #2A2A30; --ink: #F4F4F5; --muted: #A1A1AA;
+    --red: #F5251C; --red-dark: #C81B14;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--stage); color: var(--ink);
+    font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+    display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+  }
+  .num { font-family: "IBM Plex Mono", ui-monospace, monospace; direction: ltr; unicode-bidi: isolate;
+         font-variant-numeric: tabular-nums; }
+  header { padding: 12px 16px 6px; display: flex; flex-wrap: wrap; align-items: baseline;
+           justify-content: space-between; gap: 4px 18px; }
+  h1 { margin: 0; font-size: clamp(19px, 3vw, 26px); font-weight: 700; }
+  h1 span { color: var(--red); }
+  .meta { color: var(--muted); font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .note-assumed { width: 100%; margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .note-assumed strong { color: #FDBA74; font-weight: 600; }
+
+  #stage { position: relative; min-height: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #stage.picking canvas { cursor: crosshair; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+  #loading[hidden] { display: none; }
+  #pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .pin { position: absolute; transform: translate(-50%, -125%); min-width: 26px; height: 26px; padding: 0 7px;
+         border-radius: 13px 13px 13px 3px; background: var(--red); color: #fff; font: 600 13px/26px "IBM Plex Mono", monospace;
+         text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.5); pointer-events: auto; cursor: pointer; border: 0; }
+  .pin[hidden] { display: none; }
+  #pick-hint { position: absolute; inset-inline: 0; top: 10px; margin: auto; width: fit-content; max-width: 92%;
+               background: var(--red); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 14px;
+               font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+  #pick-hint[hidden] { display: none; }
+  #add-note { position: absolute; inset-inline-start: 12px; bottom: 12px; }
+
+  footer { padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap;
+           align-items: center; gap: 8px 12px; border-top: 1px solid var(--line); background: var(--panel); }
+  .seg { display: inline-flex; background: var(--stage); border: 1px solid var(--line); border-radius: 999px;
+         padding: 3px; gap: 2px; }
+  .seg button { font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); background: transparent;
+                border: 0; border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--stage); }
+  .seg-label { font-size: 12px; color: var(--muted); margin-inline-end: -4px; }
+  .grp { display: inline-flex; align-items: center; gap: 8px; }
+  .btn { font: inherit; font-size: 15px; font-weight: 600; border-radius: 999px; padding: 10px 18px; cursor: pointer;
+         border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  .btn.primary { background: var(--red); border-color: var(--red); color: #fff; }
+  .btn.primary:hover { background: var(--red-dark); }
+  .btn:focus-visible, .seg button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  #open-panel { margin-inline-start: auto; }
+  .brand { font-size: 12px; color: var(--muted); width: 100%; }
+
+  #panel { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(440px, 100%); background: var(--panel);
+           border-inline-start: 1px solid var(--line); z-index: 10; display: flex; flex-direction: column;
+           transform: translateX(-105%); transition: transform .25s ease; }
+  #panel.open { transform: none; }
+  @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
+  #panel header { border-bottom: 1px solid var(--line); padding: 14px 16px; align-items: center; }
+  #panel h2 { margin: 0; font-size: 19px; }
+  #panel .body { overflow: auto; padding: 14px 16px 24px; flex: 1; }
+  #panel .foot { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line);
+                 display: grid; gap: 6px; }
+  fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 0 0 14px; padding: 10px 12px 12px; }
+  legend { padding: 0 6px; font-weight: 600; font-size: 15px; }
+  .q-help { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+  label.opt { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; font-size: 14.5px; cursor: pointer; }
+  label.opt input { margin-top: 4px; accent-color: var(--red); }
+  .hrow { display: grid; grid-template-columns: 1fr 110px; gap: 8px; align-items: center; padding: 4px 0; font-size: 14.5px; }
+  input[type=number], textarea { font: inherit; color: var(--ink); background: var(--stage); border: 1px solid var(--line);
+         border-radius: 8px; padding: 8px 10px; width: 100%; }
+  input[type=number] { direction: ltr; text-align: center; font-family: "IBM Plex Mono", monospace; }
+  textarea { min-height: 84px; resize: vertical; }
+  #notes-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  #notes-list li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start;
+                   background: var(--stage); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
+  #notes-list .n { background: var(--red); color: #fff; border-radius: 8px; min-width: 24px; text-align: center;
+                   font: 600 13px/24px "IBM Plex Mono", monospace; }
+  #notes-list p { margin: 0; font-size: 14.5px; white-space: pre-wrap; word-break: break-word; }
+  #notes-list button { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; line-height: 1; }
+  .empty { color: var(--muted); font-size: 13.5px; margin: 0; }
+  .sent-hint { margin: 0; color: var(--muted); font-size: 12.5px; text-align: center; }
+
+  dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 14px;
+           width: min(420px, 92vw); padding: 16px; }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  dialog h3 { margin: 0 0 10px; font-size: 17px; }
+  dialog .row { display: flex; gap: 8px; justify-content: flex-start; margin-top: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>مجسم الفيلا — <span>معاينة أولية</span></h1>
+  <div class="meta">
+    <span>المقياس <b class="num">1:25</b></span>
+    <span>القاعدة <b class="num">600 × 700 mm</b></span>
+    <span>المبنى <b class="num">448 × 608 mm</b></span>
+    <span>الارتفاع الكلي قرابة <b class="num">430 mm</b></span>
+  </div>
+  <p class="note-assumed">الأبعاد مأخوذة من مخططاتكم. <strong>الارتفاعات تقديرية</strong> إلى أن تصلنا ارتفاعات الأدوار.</p>
+</header>
+
+<div id="stage">
+  <div id="loading">جارٍ تحميل المجسم…</div>
+  <div id="pins"></div>
+  <div id="pick-hint" hidden>اضغط على مكان في المجسم لتضع الملاحظة عليه</div>
+  <button id="add-note" class="btn primary" type="button">＋ ملاحظة على المجسم</button>
+</div>
+
+<footer>
+  <div class="grp">
+    <span class="seg-label">الزاوية</span>
+    <div class="seg" role="group" aria-label="زاوية العرض">
+      <button type="button" data-view="front" aria-pressed="true">جهة القزاز</button>
+      <button type="button" data-view="open" aria-pressed="false">الجهة المفتوحة</button>
+      <button type="button" data-view="top" aria-pressed="false">من فوق</button>
+    </div>
+  </div>
+  <div class="grp">
+    <span class="seg-label">الجهة المفتوحة</span>
+    <div class="seg" role="group" aria-label="شكل الجهة المفتوحة">
+      <button type="button" data-mode="skeleton" aria-pressed="true">عظم</button>
+      <button type="button" data-mode="finished" aria-pressed="false">تشطيب داخلي</button>
+    </div>
+  </div>
+  <div class="grp">
+    <div class="seg" role="group" aria-label="الأدوار">
+      <button type="button" data-explode="0" aria-pressed="true">مجمّع</button>
+      <button type="button" data-explode="1" aria-pressed="false">الأدوار مفصولة</button>
+    </div>
+  </div>
+  <button id="open-panel" class="btn primary" type="button">ملاحظاتك وإرسالها (<span id="count" class="num">0</span>)</button>
+  <p class="brand">اسحب لتدوير المجسم، وبإصبعين أو بالعجلة للتكبير. الألوان تقريبية. ستايل ساين</p>
+</footer>
+
+<aside id="panel" aria-label="الملاحظات" aria-hidden="true">
+  <header>
+    <h2>ملاحظاتك على المجسم</h2>
+    <button class="btn" id="close-panel" type="button">إغلاق</button>
+  </header>
+  <div class="body">
+    <fieldset>
+      <legend>١. ارتفاعات الأدوار</legend>
+      <p class="q-help">من منسوب الأرضية إلى منسوب أرضية الدور الذي فوقه، بالمتر. اتركها فارغة إن لم تكن متوفرة.</p>
+      <div class="hrow"><span>الدور الأرضي</span><input type="number" step="0.05" min="2" max="6" id="h-gf" placeholder="3.40"></div>
+      <div class="hrow"><span>الدور الأول</span><input type="number" step="0.05" min="2" max="6" id="h-ff" placeholder="3.30"></div>
+      <div class="hrow"><span>غرفة السطح</span><input type="number" step="0.05" min="2" max="6" id="h-room" placeholder="3.00"></div>
+    </fieldset>
+    <fieldset>
+      <legend>٢. الجهة المفتوحة</legend>
+      <label class="opt"><input type="radio" name="open" value="skeleton" checked> عظم: الهيكل الخرساني والأعمدة والدرج بدون تشطيب</label>
+      <label class="opt"><input type="radio" name="open" value="finished"> تشطيب داخلي: الغرف والأرضيات مشطّبة</label>
+    </fieldset>
+    <fieldset>
+      <legend>٣. جهة القزاز</legend>
+      <label class="opt"><input type="radio" name="glass" value="yes" checked> مقفلة ومشطّبة بالكامل كما في المعاينة</label>
+      <label class="opt"><input type="radio" name="glass" value="no"> لا، أوضّح في الملاحظات</label>
+    </fieldset>
+    <fieldset>
+      <legend>٤. حدود المجسم</legend>
+      <label class="opt"><input type="radio" name="site" value="building" checked> المبنى فقط على القاعدة</label>
+      <label class="opt"><input type="radio" name="site" value="site"> مع الأرض والسور والزراعة (يتطلب مخطط الموقع ومقياساً أصغر)</label>
+    </fieldset>
+    <fieldset>
+      <legend>٥. ملاحظات على المجسم</legend>
+      <p class="q-help">اضغط «＋ ملاحظة على المجسم» ثم اختر المكان، وستظهر هنا مرقّمة.</p>
+      <ul id="notes-list"></ul>
+    </fieldset>
+    <fieldset>
+      <legend>٦. ملاحظات عامة</legend>
+      <textarea id="general" placeholder="أي تفاصيل أخرى تخص المجسم"></textarea>
+    </fieldset>
+  </div>
+  <div class="foot">
+    <button class="btn primary" id="send" type="button">إرسال الملاحظات عبر واتساب</button>
+    <p class="sent-hint">تُحفظ ملاحظاتك على هذا الجهاز إلى أن ترسلها.</p>
+  </div>
+</aside>
+
+<dialog id="note-dlg">
+  <form method="dialog">
+    <h3>ملاحظة رقم <span id="dlg-n" class="num"></span></h3>
+    <textarea id="dlg-text" required placeholder="اكتب ملاحظتك على هذا المكان"></textarea>
+    <div class="row">
+      <button class="btn primary" value="save">حفظ</button>
+      <button class="btn" value="cancel" formnovalidate>إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+
+const BOXES = [{"x0":-224.0,"x1":224.0,"y0":-304.0,"y1":144.0,"z0":18.0,"z1":30.0,"mat":"plinth","group":"gf"},{"x0":-224.0,"x1":24.0,"y0":144.0,"y1":304.0,"z0":18.0,"z1":30.0,"mat":"plinth","group":"gf"},{"x0":24.0,"x1":224.0,"y0":144.0,"y1":304.0,"z0":18.0,"z1":22.8,"mat":"paving","group":"gf"},{"x0":-216.0,"x1":216.0,"y0":-296.0,"y1":144.0,"z0":30.0,"z1":30.8,"mat":"floor","group":"gf"},{"x0":-216.0,"x1":24.0,"y0":144.0,"y1":296.0,"z0":30.0,"z1":30.8,"mat":"floor","group":"gf"},{"x0":-224.0,"x1":-137.6,"y0":-304.0,"y1":-296.0,"z0":30.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":-137.6,"x1":-77.6,"y0":-304.0,"y1":-296.0,"z0":30.0,"z1":70.0,"mat":"ext","group":"gf"},{"x0":-137.6,"x1":-77.6,"y0":-304.0,"y1":-296.0,"z0":122.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":-137.6,"x1":-77.6,"y0":-301.4,"y1":-298.6,"z0":70.0,"z1":122.0,"mat":"glass","group":"gf"},{"x0":-77.6,"x1":4.0,"y0":-304.0,"y1":-296.0,"z0":30.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":4.0,"x1":36.0,"y0":-304.0,"y1":-296.0,"z0":30.0,"z1":94.0,"mat":"ext","group":"gf"},{"x0":4.0,"x1":36.0,"y0":-304.0,"y1":-296.0,"z0":122.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":4.0,"x1":36.0,"y0":-301.4,"y1":-298.6,"z0":94.0,"z1":122.0,"mat":"glass","group":"gf"},{"x0":36.0,"x1":224.0,"y0":-304.0,"y1":-296.0,"z0":30.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":216.0,"x1":224.0,"y0":-304.0,"y1":-208.0,"z0":30.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":216.0,"x1":224.0,"y0":-208.0,"y1":-116.0,"z0":30.0,"z1":66.0,"mat":"ext","group":"gf"},{"x0":216.0,"x1":224.0,"y0":-208.0,"y1":-116.0,"z0":130.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":218.6,"x1":221.4,"y0":-208.0,"y1":-116.0,"z0":66.0,"z1":130.0,"mat":"glass","group":"gf"},{"x0":216.0,"x1":224.0,"y0":-116.0,"y1":-100.0,"z0":30.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":216.0,"x1":224.0,"y0":40.0,"y1":144.0,"z0":30.0,"z1":156.0,"mat":"stone","group":"gf"},{"x0":20.0,"x1":60.0,"y0":136.0,"y1":144.0,"z0":30.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":60.0,"x1":116.0,"y0":136.0,"y1":144.0,"z0":30.0,"z1":70.0,"mat":"ext","group":"gf"},{"x0":60.0,"x1":116.0,"y0":136.0,"y1":144.0,"z0":122.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":60.0,"x1":116.0,"y0":138.6,"y1":141.4,"z0":70.0,"z1":122.0,"mat":"glass","group":"gf"},{"x0":116.0,"x1":156.0,"y0":136.0,"y1":144.0,"z0":30.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":156.0,"x1":204.0,"y0":136.0,"y1":144.0,"z0":130.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":156.0,"x1":204.0,"y0":138.6,"y1":141.4,"z0":30.0,"z1":130.0,"mat":"door","group":"gf"},{"x0":204.0,"x1":224.0,"y0":136.0,"y1":144.0,"z0":30.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":16.0,"x1":24.0,"y0":144.0,"y1":304.0,"z0":30.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":-224.0,"x1":-126.0,"y0":296.0,"y1":304.0,"z0":30.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":-126.0,"x1":-66.0,"y0":296.0,"y1":304.0,"z0":30.0,"z1":70.0,"mat":"ext","group":"gf"},{"x0":-126.0,"x1":-66.0,"y0":296.0,"y1":304.0,"z0":122.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":-126.0,"x1":-66.0,"y0":298.6,"y1":301.4,"z0":70.0,"z1":122.0,"mat":"glass","group":"gf"},{"x0":-66.0,"x1":24.0,"y0":296.0,"y1":304.0,"z0":30.0,"z1":156.0,"mat":"ext","group":"gf"},{"x0":-59.0,"x1":-53.0,"y0":-296.0,"y1":-180.0,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-59.0,"x1":-53.0,"y0":-180.0,"y1":-144.0,"z0":118.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-59.0,"x1":-53.0,"y0":-144.0,"y1":-102.8,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-56.0,"x1":20.0,"y0":-195.0,"y1":-189.0,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":17.0,"x1":23.0,"y0":-296.0,"y1":-232.0,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":17.0,"x1":23.0,"y0":-232.0,"y1":-200.0,"z0":118.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":17.0,"x1":23.0,"y0":-200.0,"y1":-102.8,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":53.0,"x1":59.0,"y0":-296.0,"y1":-160.0,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-216.0,"x1":-100.0,"y0":-105.8,"y1":-99.8,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-100.0,"x1":-64.0,"y0":-105.8,"y1":-99.8,"z0":118.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-64.0,"x1":-56.0,"y0":-105.8,"y1":-99.8,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-180.0,"x1":-60.0,"y0":-33.0,"y1":-27.0,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-216.0,"x1":-56.0,"y0":41.0,"y1":47.0,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-59.0,"x1":-53.0,"y0":44.0,"y1":68.0,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-59.0,"x1":-53.0,"y0":68.0,"y1":104.0,"z0":118.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-59.0,"x1":-53.0,"y0":104.0,"y1":140.0,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-216.0,"x1":-36.0,"y0":137.0,"y1":143.0,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-36.0,"x1":0.0,"y0":137.0,"y1":143.0,"z0":118.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":0.0,"x1":20.0,"y0":137.0,"y1":143.0,"z0":30.0,"z1":156.0,"mat":"int","group":"gf"},{"x0":-223.6,"x1":-211.6,"y0":-303.6,"y1":-291.6,"z0":30.0,"z1":156.0,"mat":"col","group":"gf"},{"x0":14.0,"x1":26.0,"y0":-303.6,"y1":-291.6,"z0":30.0,"z1":156.0,"mat":"col","group":"gf"},{"x0":211.6,"x1":223.6,"y0":-303.6,"y1":-291.6,"z0":30.0,"z1":156.0,"mat":"col","group":"gf"},{"x0":-223.6,"x1":-211.6,"y0":-108.8,"y1":-96.8,"z0":30.0,"z1":156.0,"mat":"col","group":"gf"},{"x0":32.0,"x1":44.0,"y0":-108.8,"y1":-96.8,"z0":30.0,"z1":156.0,"mat":"col","group":"gf"},{"x0":211.6,"x1":223.6,"y0":-108.8,"y1":-96.8,"z0":30.0,"z1":156.0,"mat":"col","group":"gf"},{"x0":-223.6,"x1":-211.6,"y0":38.0,"y1":50.0,"z0":30.0,"z1":156.0,"mat":"col","group":"gf"},{"x0":32.0,"x1":44.0,"y0":134.0,"y1":146.0,"z0":30.0,"z1":156.0,"mat":"col","group":"gf"},{"x0":211.6,"x1":223.6,"y0":134.0,"y1":146.0,"z0":30.0,"z1":156.0,"mat":"col","group":"gf"},{"x0":-223.6,"x1":-211.6,"y0":291.6,"y1":303.6,"z0":30.0,"z1":156.0,"mat":"col","group":"gf"},{"x0":14.0,"x1":26.0,"y0":291.6,"y1":303.6,"z0":30.0,"z1":156.0,"mat":"col","group":"gf"},{"x0":-75.6,"x1":-64.0,"y0":-27.0,"y1":40.0,"z0":30.0,"z1":36.8,"mat":"stair","group":"gf"},{"x0":-87.2,"x1":-75.6,"y0":-27.0,"y1":40.0,"z0":30.0,"z1":43.6,"mat":"stair","group":"gf"},{"x0":-98.8,"x1":-87.2,"y0":-27.0,"y1":40.0,"z0":33.6,"z1":50.4,"mat":"stair","group":"gf"},{"x0":-110.4,"x1":-98.8,"y0":-27.0,"y1":40.0,"z0":40.4,"z1":57.2,"mat":"stair","group":"gf"},{"x0":-122.0,"x1":-110.4,"y0":-27.0,"y1":40.0,"z0":47.2,"z1":64.0,"mat":"stair","group":"gf"},{"x0":-133.6,"x1":-122.0,"y0":-27.0,"y1":40.0,"z0":54.0,"z1":70.8,"mat":"stair","group":"gf"},{"x0":-145.2,"x1":-133.6,"y0":-27.0,"y1":40.0,"z0":60.8,"z1":77.6,"mat":"stair","group":"gf"},{"x0":-156.8,"x1":-145.2,"y0":-27.0,"y1":40.0,"z0":67.6,"z1":84.4,"mat":"stair","group":"gf"},{"x0":-168.4,"x1":-156.8,"y0":-27.0,"y1":40.0,"z0":74.4,"z1":91.2,"mat":"stair","group":"gf"},{"x0":-180.0,"x1":-168.4,"y0":-27.0,"y1":40.0,"z0":81.2,"z1":98.0,"mat":"stair","group":"gf"},{"x0":-216.0,"x1":-180.0,"y0":-100.0,"y1":40.0,"z0":88.0,"z1":98.0,"mat":"stair","group":"gf"},{"x0":-180.0,"x1":-168.4,"y0":-100.0,"y1":-33.0,"z0":88.0,"z1":104.8,"mat":"stair","group":"gf"},{"x0":-168.4,"x1":-156.8,"y0":-100.0,"y1":-33.0,"z0":94.8,"z1":111.6,"mat":"stair","group":"gf"},{"x0":-156.8,"x1":-145.2,"y0":-100.0,"y1":-33.0,"z0":101.6,"z1":118.4,"mat":"stair","group":"gf"},{"x0":-145.2,"x1":-133.6,"y0":-100.0,"y1":-33.0,"z0":108.4,"z1":125.2,"mat":"stair","group":"gf"},{"x0":-133.6,"x1":-122.0,"y0":-100.0,"y1":-33.0,"z0":115.2,"z1":132.0,"mat":"stair","group":"gf"},{"x0":-122.0,"x1":-110.4,"y0":-100.0,"y1":-33.0,"z0":122.0,"z1":138.8,"mat":"stair","group":"gf"},{"x0":-110.4,"x1":-98.8,"y0":-100.0,"y1":-33.0,"z0":128.8,"z1":145.6,"mat":"stair","group":"gf"},{"x0":-98.8,"x1":-87.2,"y0":-100.0,"y1":-33.0,"z0":135.6,"z1":152.4,"mat":"stair","group":"gf"},{"x0":-87.2,"x1":-75.6,"y0":-100.0,"y1":-33.0,"z0":142.4,"z1":159.2,"mat":"stair","group":"gf"},{"x0":-75.6,"x1":-64.0,"y0":-100.0,"y1":-33.0,"z0":149.2,"z1":166.0,"mat":"stair","group":"gf"},{"x0":218.6,"x1":221.4,"y0":-99.2,"y1":-30.8,"z0":30.0,"z1":288.0,"mat":"glass","group":"gf"},{"x0":218.6,"x1":221.4,"y0":-29.2,"y1":39.2,"z0":30.0,"z1":288.0,"mat":"glass","group":"gf"},{"x0":-224.0,"x1":-216.0,"y0":-304.0,"y1":-100.0,"z0":156.0,"z1":166.0,"mat":"slab","group":"ff"},{"x0":-224.0,"x1":-216.0,"y0":-100.0,"y1":40.0,"z0":156.0,"z1":166.0,"mat":"slab","group":"ff"},{"x0":-224.0,"x1":-216.0,"y0":40.0,"y1":304.0,"z0":156.0,"z1":166.0,"mat":"slab","group":"ff"},{"x0":-216.0,"x1":-60.0,"y0":-304.0,"y1":-100.0,"z0":156.0,"z1":166.0,"mat":"slab","group":"ff"},{"x0":-216.0,"x1":-60.0,"y0":-296.0,"y1":-100.0,"z0":166.0,"z1":166.8,"mat":"floor","group":"ff"},{"x0":-216.0,"x1":-60.0,"y0":40.0,"y1":304.0,"z0":156.0,"z1":166.0,"mat":"slab","group":"ff"},{"x0":-216.0,"x1":-60.0,"y0":40.0,"y1":296.0,"z0":166.0,"z1":166.8,"mat":"floor","group":"ff"},{"x0":-60.0,"x1":156.0,"y0":-304.0,"y1":-100.0,"z0":156.0,"z1":166.0,"mat":"slab","group":"ff"},{"x0":-60.0,"x1":156.0,"y0":-296.0,"y1":-100.0,"z0":166.0,"z1":166.8,"mat":"floor","group":"ff"},{"x0":-60.0,"x1":156.0,"y0":-100.0,"y1":40.0,"z0":156.0,"z1":166.0,"mat":"slab","group":"ff"},{"x0":-60.0,"x1":156.0,"y0":-100.0,"y1":40.0,"z0":166.0,"z1":166.8,"mat":"floor","group":"ff"},{"x0":-60.0,"x1":156.0,"y0":40.0,"y1":304.0,"z0":156.0,"z1":166.0,"mat":"slab","group":"ff"},{"x0":-60.0,"x1":156.0,"y0":40.0,"y1":296.0,"z0":166.0,"z1":166.8,"mat":"floor","group":"ff"},{"x0":156.0,"x1":224.0,"y0":-304.0,"y1":-100.0,"z0":156.0,"z1":166.0,"mat":"slab","group":"ff"},{"x0":156.0,"x1":216.0,"y0":-296.0,"y1":-100.0,"z0":166.0,"z1":166.8,"mat":"floor","group":"ff"},{"x0":156.0,"x1":224.0,"y0":40.0,"y1":304.0,"z0":156.0,"z1":166.0,"mat":"slab","group":"ff"},{"x0":156.0,"x1":216.0,"y0":40.0,"y1":296.0,"z0":166.0,"z1":166.8,"mat":"floor","group":"ff"},{"x0":-224.0,"x1":-136.8,"y0":-304.0,"y1":-296.0,"z0":166.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":-136.8,"x1":-76.8,"y0":-304.0,"y1":-296.0,"z0":166.0,"z1":206.0,"mat":"ext","group":"ff"},{"x0":-136.8,"x1":-76.8,"y0":-304.0,"y1":-296.0,"z0":258.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":-136.8,"x1":-76.8,"y0":-301.4,"y1":-298.6,"z0":206.0,"z1":258.0,"mat":"glass","group":"ff"},{"x0":-76.8,"x1":4.0,"y0":-304.0,"y1":-296.0,"z0":166.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":4.0,"x1":36.0,"y0":-304.0,"y1":-296.0,"z0":166.0,"z1":230.0,"mat":"ext","group":"ff"},{"x0":4.0,"x1":36.0,"y0":-304.0,"y1":-296.0,"z0":258.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":4.0,"x1":36.0,"y0":-301.4,"y1":-298.6,"z0":230.0,"z1":258.0,"mat":"glass","group":"ff"},{"x0":36.0,"x1":224.0,"y0":-304.0,"y1":-296.0,"z0":166.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":216.0,"x1":224.0,"y0":-304.0,"y1":-208.0,"z0":166.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":216.0,"x1":224.0,"y0":-208.0,"y1":-116.0,"z0":166.0,"z1":202.0,"mat":"ext","group":"ff"},{"x0":216.0,"x1":224.0,"y0":-208.0,"y1":-116.0,"z0":266.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":218.6,"x1":221.4,"y0":-208.0,"y1":-116.0,"z0":202.0,"z1":266.0,"mat":"glass","group":"ff"},{"x0":216.0,"x1":224.0,"y0":-116.0,"y1":-100.0,"z0":166.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":216.0,"x1":224.0,"y0":40.0,"y1":136.0,"z0":166.0,"z1":288.0,"mat":"stone","group":"ff"},{"x0":16.0,"x1":72.0,"y0":136.0,"y1":144.0,"z0":166.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":72.0,"x1":112.0,"y0":136.0,"y1":144.0,"z0":258.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":72.0,"x1":112.0,"y0":138.6,"y1":141.4,"z0":166.0,"z1":258.0,"mat":"door","group":"ff"},{"x0":112.0,"x1":224.0,"y0":136.0,"y1":144.0,"z0":166.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":16.0,"x1":24.0,"y0":144.0,"y1":304.0,"z0":166.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":-224.0,"x1":-125.2,"y0":296.0,"y1":304.0,"z0":166.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":-125.2,"x1":-65.2,"y0":296.0,"y1":304.0,"z0":166.0,"z1":206.0,"mat":"ext","group":"ff"},{"x0":-125.2,"x1":-65.2,"y0":296.0,"y1":304.0,"z0":258.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":-125.2,"x1":-65.2,"y0":298.6,"y1":301.4,"z0":206.0,"z1":258.0,"mat":"glass","group":"ff"},{"x0":-65.2,"x1":16.0,"y0":296.0,"y1":304.0,"z0":166.0,"z1":288.0,"mat":"ext","group":"ff"},{"x0":24.0,"x1":224.0,"y0":296.0,"y1":304.0,"z0":166.0,"z1":210.0,"mat":"ext","group":"ff"},{"x0":216.0,"x1":224.0,"y0":144.0,"y1":296.0,"z0":166.0,"z1":210.0,"mat":"ext","group":"ff"},{"x0":-59.0,"x1":-53.0,"y0":-296.0,"y1":-180.0,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-59.0,"x1":-53.0,"y0":-180.0,"y1":-144.0,"z0":254.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-59.0,"x1":-53.0,"y0":-144.0,"y1":-102.8,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-56.0,"x1":20.0,"y0":-195.0,"y1":-189.0,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":17.0,"x1":23.0,"y0":-296.0,"y1":-232.0,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":17.0,"x1":23.0,"y0":-232.0,"y1":-200.0,"z0":254.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":17.0,"x1":23.0,"y0":-200.0,"y1":-102.8,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":53.0,"x1":59.0,"y0":-296.0,"y1":-160.0,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-216.0,"x1":-100.0,"y0":-105.8,"y1":-99.8,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-100.0,"x1":-64.0,"y0":-105.8,"y1":-99.8,"z0":254.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-64.0,"x1":-56.0,"y0":-105.8,"y1":-99.8,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-180.0,"x1":-60.0,"y0":-33.0,"y1":-27.0,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-216.0,"x1":-60.0,"y0":41.0,"y1":47.0,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-216.0,"x1":-48.0,"y0":137.0,"y1":143.0,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-48.0,"x1":-12.0,"y0":137.0,"y1":143.0,"z0":254.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-12.0,"x1":16.0,"y0":137.0,"y1":143.0,"z0":166.0,"z1":288.0,"mat":"int","group":"ff"},{"x0":-223.6,"x1":-211.6,"y0":-303.6,"y1":-291.6,"z0":166.0,"z1":288.0,"mat":"col","group":"ff"},{"x0":14.0,"x1":26.0,"y0":-303.6,"y1":-291.6,"z0":166.0,"z1":288.0,"mat":"col","group":"ff"},{"x0":211.6,"x1":223.6,"y0":-303.6,"y1":-291.6,"z0":166.0,"z1":288.0,"mat":"col","group":"ff"},{"x0":-223.6,"x1":-211.6,"y0":-108.8,"y1":-96.8,"z0":166.0,"z1":288.0,"mat":"col","group":"ff"},{"x0":32.0,"x1":44.0,"y0":-108.8,"y1":-96.8,"z0":166.0,"z1":288.0,"mat":"col","group":"ff"},{"x0":211.6,"x1":223.6,"y0":-108.8,"y1":-96.8,"z0":166.0,"z1":288.0,"mat":"col","group":"ff"},{"x0":-223.6,"x1":-211.6,"y0":38.0,"y1":50.0,"z0":166.0,"z1":288.0,"mat":"col","group":"ff"},{"x0":32.0,"x1":44.0,"y0":134.0,"y1":146.0,"z0":166.0,"z1":288.0,"mat":"col","group":"ff"},{"x0":211.6,"x1":223.6,"y0":134.0,"y1":146.0,"z0":166.0,"z1":288.0,"mat":"col","group":"ff"},{"x0":-223.6,"x1":-211.6,"y0":291.6,"y1":303.6,"z0":166.0,"z1":288.0,"mat":"col","group":"ff"},{"x0":14.0,"x1":26.0,"y0":291.6,"y1":303.6,"z0":166.0,"z1":288.0,"mat":"col","group":"ff"},{"x0":-75.6,"x1":-64.0,"y0":-27.0,"y1":40.0,"z0":166.0,"z1":172.6,"mat":"stair","group":"ff"},{"x0":-87.2,"x1":-75.6,"y0":-27.0,"y1":40.0,"z0":166.0,"z1":179.2,"mat":"stair","group":"ff"},{"x0":-98.8,"x1":-87.2,"y0":-27.0,"y1":40.0,"z0":169.2,"z1":185.8,"mat":"stair","group":"ff"},{"x0":-110.4,"x1":-98.8,"y0":-27.0,"y1":40.0,"z0":175.8,"z1":192.4,"mat":"stair","group":"ff"},{"x0":-122.0,"x1":-110.4,"y0":-27.0,"y1":40.0,"z0":182.4,"z1":199.0,"mat":"stair","group":"ff"},{"x0":-133.6,"x1":-122.0,"y0":-27.0,"y1":40.0,"z0":189.0,"z1":205.6,"mat":"stair","group":"ff"},{"x0":-145.2,"x1":-133.6,"y0":-27.0,"y1":40.0,"z0":195.6,"z1":212.2,"mat":"stair","group":"ff"},{"x0":-156.8,"x1":-145.2,"y0":-27.0,"y1":40.0,"z0":202.2,"z1":218.8,"mat":"stair","group":"ff"},{"x0":-168.4,"x1":-156.8,"y0":-27.0,"y1":40.0,"z0":208.8,"z1":225.4,"mat":"stair","group":"ff"},{"x0":-180.0,"x1":-168.4,"y0":-27.0,"y1":40.0,"z0":215.4,"z1":232.0,"mat":"stair","group":"ff"},{"x0":-216.0,"x1":-180.0,"y0":-100.0,"y1":40.0,"z0":222.0,"z1":232.0,"mat":"stair","group":"ff"},{"x0":-180.0,"x1":-168.4,"y0":-100.0,"y1":-33.0,"z0":222.0,"z1":238.6,"mat":"stair","group":"ff"},{"x0":-168.4,"x1":-156.8,"y0":-100.0,"y1":-33.0,"z0":228.6,"z1":245.2,"mat":"stair","group":"ff"},{"x0":-156.8,"x1":-145.2,"y0":-100.0,"y1":-33.0,"z0":235.2,"z1":251.8,"mat":"stair","group":"ff"},{"x0":-145.2,"x1":-133.6,"y0":-100.0,"y1":-33.0,"z0":241.8,"z1":258.4,"mat":"stair","group":"ff"},{"x0":-133.6,"x1":-122.0,"y0":-100.0,"y1":-33.0,"z0":248.4,"z1":265.0,"mat":"stair","group":"ff"},{"x0":-122.0,"x1":-110.4,"y0":-100.0,"y1":-33.0,"z0":255.0,"z1":271.6,"mat":"stair","group":"ff"},{"x0":-110.4,"x1":-98.8,"y0":-100.0,"y1":-33.0,"z0":261.6,"z1":278.2,"mat":"stair","group":"ff"},{"x0":-98.8,"x1":-87.2,"y0":-100.0,"y1":-33.0,"z0":268.2,"z1":284.8,"mat":"stair","group":"ff"},{"x0":-87.2,"x1":-75.6,"y0":-100.0,"y1":-33.0,"z0":274.8,"z1":291.4,"mat":"stair","group":"ff"},{"x0":-75.6,"x1":-64.0,"y0":-100.0,"y1":-33.0,"z0":281.4,"z1":298.0,"mat":"stair","group":"ff"},{"x0":-224.0,"x1":-216.0,"y0":-304.0,"y1":-100.0,"z0":288.0,"z1":298.0,"mat":"slab","group":"roof"},{"x0":-224.0,"x1":-216.0,"y0":-100.0,"y1":40.0,"z0":288.0,"z1":298.0,"mat":"slab","group":"roof"},{"x0":-224.0,"x1":-216.0,"y0":40.0,"y1":304.0,"z0":288.0,"z1":298.0,"mat":"slab","group":"roof"},{"x0":-216.0,"x1":-60.0,"y0":-304.0,"y1":-100.0,"z0":288.0,"z1":298.0,"mat":"slab","group":"roof"},{"x0":-216.0,"x1":-60.0,"y0":-296.0,"y1":-100.0,"z0":298.0,"z1":298.8,"mat":"floor","group":"roof"},{"x0":-216.0,"x1":-60.0,"y0":40.0,"y1":304.0,"z0":288.0,"z1":298.0,"mat":"slab","group":"roof"},{"x0":-216.0,"x1":-60.0,"y0":40.0,"y1":296.0,"z0":298.0,"z1":298.8,"mat":"floor","group":"roof"},{"x0":-60.0,"x1":224.0,"y0":-304.0,"y1":-100.0,"z0":288.0,"z1":298.0,"mat":"slab","group":"roof"},{"x0":-60.0,"x1":216.0,"y0":-296.0,"y1":-100.0,"z0":298.0,"z1":298.8,"mat":"floor","group":"roof"},{"x0":-60.0,"x1":224.0,"y0":-100.0,"y1":40.0,"z0":288.0,"z1":298.0,"mat":"slab","group":"roof"},{"x0":-60.0,"x1":216.0,"y0":-100.0,"y1":40.0,"z0":298.0,"z1":298.8,"mat":"floor","group":"roof"},{"x0":-60.0,"x1":224.0,"y0":40.0,"y1":304.0,"z0":288.0,"z1":298.0,"mat":"slab","group":"roof"},{"x0":-60.0,"x1":216.0,"y0":40.0,"y1":296.0,"z0":298.0,"z1":298.8,"mat":"floor","group":"roof"},{"x0":-224.0,"x1":224.0,"y0":-304.0,"y1":-296.0,"z0":298.0,"z1":338.0,"mat":"band","group":"roof"},{"x0":-224.0,"x1":224.0,"y0":296.0,"y1":304.0,"z0":298.0,"z1":338.0,"mat":"band","group":"roof"},{"x0":216.0,"x1":224.0,"y0":-296.0,"y1":296.0,"z0":298.0,"z1":338.0,"mat":"band","group":"roof"},{"x0":-224.0,"x1":-14.4,"y0":-106.8,"y1":-98.8,"z0":298.0,"z1":418.0,"mat":"ext","group":"roof"},{"x0":-224.0,"x1":-14.4,"y0":40.0,"y1":48.0,"z0":298.0,"z1":418.0,"mat":"ext","group":"roof"},{"x0":-22.4,"x1":-14.4,"y0":-98.8,"y1":-90.0,"z0":298.0,"z1":418.0,"mat":"ext","group":"roof"},{"x0":-22.4,"x1":-14.4,"y0":-90.0,"y1":-50.0,"z0":386.0,"z1":418.0,"mat":"ext","group":"roof"},{"x0":-19.8,"x1":-17.0,"y0":-90.0,"y1":-50.0,"z0":298.0,"z1":386.0,"mat":"door","group":"roof"},{"x0":-22.4,"x1":-14.4,"y0":-50.0,"y1":40.0,"z0":298.0,"z1":418.0,"mat":"ext","group":"roof"},{"x0":-224.0,"x1":-14.4,"y0":-106.8,"y1":48.0,"z0":418.0,"z1":426.0,"mat":"band","group":"roof"},{"x0":-300.0,"x1":300.0,"y0":-350.0,"y1":350.0,"z0":0,"z1":18.0,"mat":"base","group":"base"}];
+const WA = "966550047481";
+const KEY = "villa-preview-notes-v1";
+const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+
+// ---------- scene ----------
+const stage = document.getElementById("stage");
+const r = new THREE.WebGLRenderer({antialias: true});
+r.setPixelRatio(Math.min(devicePixelRatio, 2));
+r.toneMapping = THREE.ACESFilmicToneMapping;
+r.shadowMap.enabled = true;
+stage.prepend(r.domElement);
+const s = new THREE.Scene();
+s.background = new THREE.Color(0x0E0E10);
+s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(500, -350, 700); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.8;
+Object.assign(sun.shadow.camera, {left: -480, right: 480, top: 480, bottom: -480, far: 2500});
+s.add(sun);
+s.add(new THREE.HemisphereLight(0xffffff, 0x333333, 0.35));
+const cam = new THREE.PerspectiveCamera(35, 1, 5, 8000);
+cam.up.set(0, 0, 1);
+const ctl = new OrbitControls(cam, r.domElement);
+ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.49; ctl.minDistance = 150; ctl.maxDistance = 3000;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.ShadowMaterial({opacity: 0.35}));
+ground.receiveShadow = true; s.add(ground);
+
+const std = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: 0.75, metalness: 0, ...o});
+const MAT = {
+  base: std(0x18181B, {roughness: 0.5}), plinth: std(0xD6CFC3), paving: std(0xBDB6A9),
+  ext: std(0xF2F0EB), stone: std(0xC9AF86), band: std(0xA8A39A), slab: std(0xE4E1DA),
+  glass: std(0x2D4350, {roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.62}),
+  door: std(0x6E4A2E), stair: std(0x9D9C96),
+  int: std(0x9C978D), col: std(0x7A7974), floor: std(0x8E8C87),
+};
+const MODE = {
+  skeleton: {int: 0x9C978D, col: 0x7A7974, floor: 0x8E8C87},
+  finished: {int: 0xF4F1EB, col: 0xF4F1EB, floor: 0xD8CCB6},
+};
+const LIFT = {gf: 0, ff: 140, roof: 280, base: 0};
+const groups = {};
+const pickables = [];
+for (const b of BOXES) {
+  const g = groups[b.group] ||= Object.assign(new THREE.Group(), {name: b.group});
+  const m = new THREE.Mesh(new THREE.BoxGeometry(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0), MAT[b.mat]);
+  m.position.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2);
+  m.castShadow = b.mat !== "glass"; m.receiveShadow = true;
+  g.add(m); pickables.push(m);
+}
+Object.values(groups).forEach(g => s.add(g));
+document.getElementById("loading").hidden = true;
+
+// ---------- views ----------
+const VIEWS = {
+  front: [[980, -620, 520], [0, 0, 170]],
+  open: [[-980, 620, 520], [0, 0, 170]],
+  top: [[0, -260, 1350], [0, 0, 60]],
+};
+let fly = null, baseZ = 170;
+function setView(name, instant) {
+  const [p, t] = VIEWS[name];
+  const k = stage.clientWidth < 600 ? 1.45 : 1;
+  const to = new THREE.Vector3(...p).multiplyScalar(k);
+  baseZ = t[2];
+  fly = {p0: cam.position.clone(), t0: ctl.target.clone(), p1: to, t1: new THREE.Vector3(...t), u: instant ? 1 : 0};
+  document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === name)));
+}
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => setView(b.dataset.view));
+
+function setMode(mode) {
+  for (const [k, c] of Object.entries(MODE[mode])) MAT[k].color.setHex(c);
+  document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  const radio = document.querySelector(`input[name=open][value=${mode}]`);
+  if (radio) radio.checked = true;
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { setMode(b.dataset.mode); save(); });
+
+let ex = 0, exTarget = 0;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("[data-explode]").forEach(b => b.onclick = () => {
+  exTarget = +b.dataset.explode; if (reduce) ex = exTarget;
+  document.querySelectorAll("[data-explode]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+});
+
+function fit() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+new ResizeObserver(fit).observe(stage); fit();
+setView("front", true);
+
+// ---------- notes ----------
+let notes = [];          // {g, p:[x,y,z] (group-local), t}
+const pinLayer = document.getElementById("pins");
+const pinMeshes = [];
+const pinGeo = new THREE.SphereGeometry(5, 16, 12);
+const pinMat = std(0xF5251C, {emissive: 0x5a0d0a});
+
+function drawPins() {
+  pinMeshes.forEach(m => m.parent.remove(m)); pinMeshes.length = 0;
+  pinLayer.innerHTML = "";
+  notes.forEach((n, i) => {
+    const m = new THREE.Mesh(pinGeo, pinMat);
+    m.position.set(...n.p); (groups[n.g] || s).add(m); pinMeshes.push(m);
+    const el = document.createElement("button");
+    el.className = "pin"; el.type = "button"; el.textContent = AR(i + 1);
+    el.title = n.t; el.onclick = () => openPanel();
+    pinLayer.appendChild(el);
+  });
+  const list = document.getElementById("notes-list");
+  list.innerHTML = "";
+  if (!notes.length) list.innerHTML = '<li style="display:block;border:0;background:none;padding:0"><p class="empty">لا توجد ملاحظات على المجسم بعد.</p></li>';
+  notes.forEach((n, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="n">${AR(i + 1)}</span><p></p><button type="button" aria-label="حذف الملاحظة ${AR(i + 1)}">×</button>`;
+    li.querySelector("p").textContent = n.t;
+    li.querySelector("button").onclick = () => { notes.splice(i, 1); drawPins(); save(); };
+    list.appendChild(li);
+  });
+  document.getElementById("count").textContent = AR(notes.length);
+}
+
+let picking = false;
+const hint = document.getElementById("pick-hint");
+function setPicking(on) { picking = on; hint.hidden = !on; stage.classList.toggle("picking", on); }
+document.getElementById("add-note").onclick = () => setPicking(!picking);
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let down = null;
+r.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
+r.domElement.addEventListener("pointerup", e => {
+  if (!picking || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  const rc = r.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+  ray.setFromCamera(ndc, cam);
+  const hit = ray.intersectObjects(pickables, false)[0];
+  if (!hit) return;
+  const g = hit.object.parent;
+  const local = g.worldToLocal(hit.point.clone());
+  setPicking(false);
+  askNote(t => { notes.push({g: g.name, p: [local.x, local.y, local.z].map(v => Math.round(v * 10) / 10), t}); drawPins(); save(); });
+});
+
+const dlg = document.getElementById("note-dlg");
+function askNote(done) {
+  document.getElementById("dlg-n").textContent = AR(notes.length + 1);
+  const ta = document.getElementById("dlg-text"); ta.value = "";
+  dlg.onclose = () => { if (dlg.returnValue === "save" && ta.value.trim()) done(ta.value.trim()); };
+  dlg.showModal(); ta.focus();
+}
+
+// ---------- panel ----------
+const panel = document.getElementById("panel");
+function openPanel() { panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); }
+document.getElementById("open-panel").onclick = openPanel;
+document.getElementById("close-panel").onclick = () => { panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true"); };
+document.querySelectorAll("input[name=open]").forEach(x => x.onchange = () => { setMode(x.value); save(); });
+panel.addEventListener("input", () => save());
+
+// ---------- state: localStorage + share link ----------
+const val = id => document.getElementById(id).value.trim();
+const radio = n => document.querySelector(`input[name=${n}]:checked`).value;
+function state() {
+  return {v: 1, h: [val("h-gf"), val("h-ff"), val("h-room")], open: radio("open"), glass: radio("glass"),
+          site: radio("site"), gen: val("general"), n: notes};
+}
+function apply(st) {
+  if (!st) return;
+  ["h-gf", "h-ff", "h-room"].forEach((id, i) => document.getElementById(id).value = st.h?.[i] || "");
+  for (const k of ["open", "glass", "site"]) {
+    const x = document.querySelector(`input[name=${k}][value=${st[k]}]`); if (x) x.checked = true;
+  }
+  document.getElementById("general").value = st.gen || "";
+  notes = Array.isArray(st.n) ? st.n : [];
+  setMode(st.open === "finished" ? "finished" : "skeleton");
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch {} }
+const enc = o => { const b = new TextEncoder().encode(JSON.stringify(o)); let s2 = ""; for (const x of b) s2 += String.fromCharCode(x);
+                   return btoa(s2).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const dec = t => { const s2 = atob(t.replace(/-/g, "+").replace(/_/g, "/")); return JSON.parse(new TextDecoder().decode(Uint8Array.from(s2, c => c.charCodeAt(0)))); };
+try {
+  const m = location.hash.match(/^#n=(.+)$/);
+  apply(m ? dec(m[1]) : JSON.parse(localStorage.getItem(KEY) || "null"));
+} catch { apply(null); }
+drawPins();
+
+document.getElementById("send").onclick = () => {
+  const st = state();
+  const L = ["ملاحظات على معاينة مجسم الفيلا", ""];
+  const hs = [["الدور الأرضي", st.h[0]], ["الدور الأول", st.h[1]], ["غرفة السطح", st.h[2]]];
+  L.push("١. الارتفاعات:");
+  hs.forEach(([k, v]) => L.push(`- ${k}: ${v ? v + " م" : "غير محدد"}`));
+  L.push(`٢. الجهة المفتوحة: ${st.open === "finished" ? "تشطيب داخلي" : "عظم (هيكل خرساني)"}`);
+  L.push(`٣. جهة القزاز مقفلة ومشطّبة: ${st.glass === "yes" ? "نعم" : "لا، انظر الملاحظات"}`);
+  L.push(`٤. حدود المجسم: ${st.site === "site" ? "مع الأرض والسور والزراعة" : "المبنى فقط"}`);
+  L.push("٥. ملاحظات على المجسم:");
+  if (!notes.length) L.push("- لا يوجد");
+  notes.forEach((n, i) => L.push(`(${AR(i + 1)}) ${n.t}`));
+  L.push(`٦. ملاحظات عامة: ${st.gen || "لا يوجد"}`);
+  L.push("", "رابط الملاحظات على المجسم:", location.origin + location.pathname + "#n=" + enc(st));
+  window.open("https://wa.me/" + WA + "?text=" + encodeURIComponent(L.join("\n")), "_blank", "noopener");
+};
+
+// ---------- loop ----------
+const v3 = new THREE.Vector3();
+(function loop() {
+  requestAnimationFrame(loop);
+  ex += (exTarget - ex) * 0.1;
+  const e = ex * ex * (3 - 2 * ex);
+  for (const [k, g] of Object.entries(groups)) g.position.z = (LIFT[k] || 0) * e;
+  if (!fly) ctl.target.z += (baseZ + exTarget * 100 - ctl.target.z) * 0.08;   // keep the lifted roof in frame
+  if (fly) {
+    fly.u = Math.min(1, fly.u + (reduce ? 1 : 0.06));
+    const u = fly.u * fly.u * (3 - 2 * fly.u);
+    cam.position.lerpVectors(fly.p0, fly.p1, u); ctl.target.lerpVectors(fly.t0, fly.t1, u);
+    if (fly.u >= 1) fly = null;
+  }
+  ctl.update(); r.render(s, cam);
+  const w = stage.clientWidth, h = stage.clientHeight;
+  pinMeshes.forEach((m, i) => {
+    const el = pinLayer.children[i]; if (!el) return;
+    m.getWorldPosition(v3); v3.project(cam);
+    el.hidden = v3.z > 1;
+    el.style.left = ((v3.x + 1) / 2 * w) + "px"; el.style.top = ((1 - v3.y) / 2 * h) + "px";
+  });
+})();
+</script>
+</body>
+</html>
