@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>معاينة مجسم الفيلا — ستايل ساين</title>
+<meta name="description" content="مجسم الفيلا بمقياس 1:25 بصورة ثلاثية الأبعاد. حرّك المجسم، وضع ملاحظاتك عليه، وأرسلها عبر واتساب.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_SA">
+<meta property="og:site_name" content="ستايل ساين">
+<meta property="og:title" content="معاينة مجسم الفيلا — ستايل ساين">
+<meta property="og:description" content="مجسم الفيلا بمقياس 1:25 بصورة ثلاثية الأبعاد. حرّك المجسم، وضع ملاحظاتك عليه، وأرسلها عبر واتساب.">
+<meta property="og:url" content="https://aboodsu-source.github.io/villa-model-preview/">
+<meta property="og:image" content="https://aboodsu-source.github.io/villa-model-preview/og.png?v=176e1ed5">
+<meta property="og:image:secure_url" content="https://aboodsu-source.github.io/villa-model-preview/og.png?v=176e1ed5">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="مجسم فيلا من دورين وغرفة سطح، بواجهة زجاجية">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="معاينة مجسم الفيلا — ستايل ساين">
+<meta name="twitter:image" content="https://aboodsu-source.github.io/villa-model-preview/og.png?v=176e1ed5">
+<link rel="canonical" href="https://aboodsu-source.github.io/villa-model-preview/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -99,6 +116,15 @@
   dialog::backdrop { background: rgba(0,0,0,.55); }
   dialog h3 { margin: 0 0 10px; font-size: 17px; }
   dialog .row { display: flex; gap: 8px; justify-content: flex-start; margin-top: 12px; }
+  /* ?og: clean frame for the link-preview image (og_image.py) */
+  #og-card { display: none; }
+  body.og { grid-template-rows: 1fr; }
+  body.og > header, body.og > footer, body.og #add-note { display: none; }
+  body.og #og-card { display: block; position: absolute; inset-inline-start: 56px; top: 50px; z-index: 3; }
+  #og-card .k { color: var(--red); font-weight: 700; font-size: 22px; letter-spacing: .02em; }
+  #og-card h2 { margin: 6px 0 10px; font-size: 54px; line-height: 1.15; font-weight: 700; }
+  #og-card p { margin: 0; color: var(--muted); font-size: 24px; }
+  #og-card .num { color: var(--ink); }
 </style>
 </head>
 <body>
@@ -114,6 +140,7 @@
 </header>
 
 <div id="stage">
+  <div id="og-card"><div class="k">ستايل ساين</div><h2>معاينة مجسم الفيلا</h2><p>مقياس <span class="num">1:25</span> · ضع ملاحظاتك على المجسم</p></div>
   <div id="loading">جارٍ تحميل المجسم…</div>
   <div id="pins"></div>
   <div id="pick-hint" hidden>اضغط على مكان في المجسم لتضع الملاحظة عليه</div>
@@ -213,6 +240,8 @@ const KEY = "villa-preview-notes-v1";
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 
 // ---------- scene ----------
+const OG = new URLSearchParams(location.search).has("og");
+if (OG) document.body.classList.add("og");
 const stage = document.getElementById("stage");
 const r = new THREE.WebGLRenderer({antialias: true});
 r.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -294,10 +323,13 @@ document.querySelectorAll("[data-explode]").forEach(b => b.onclick = () => {
 
 function fit() {
   const w = stage.clientWidth, h = stage.clientHeight;
-  r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  r.setSize(w, h, false); cam.aspect = w / h;
+  if (OG) cam.setViewOffset(w, h, w * 0.2, -h * 0.04, w, h);   // model to the left, title stays clear on the right
+  cam.updateProjectionMatrix();
 }
 new ResizeObserver(fit).observe(stage); fit();
 setView("front", true);
+if (OG) { VIEWS.og = [[900, -1060, 520], [0, 0, 150]]; setView("og", true); }
 
 // ---------- notes ----------
 let notes = [];          // {g, p:[x,y,z] (group-local), t}
